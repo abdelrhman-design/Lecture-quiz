@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "id": "anatomy-lec1",
+    "subject": "Anatomy",
+    "title": "Lecture 1 - Nose",
+    "date": "2026-12-01",
+    "questionCount": 40,
+    "file": "anatomy-lec1.json"
+  }
+]
+

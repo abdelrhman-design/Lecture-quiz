@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مولد كويزات المحاضرات الذكي v4</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-alt: #f8fafc;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #dbeafe;
+      --border: #e2e8f0;
+      --correct: #16a34a;
+      --correct-bg: #dcfce7;
+      --wrong: #dc2626;
+      --wrong-bg: #fee2e2;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --badge-bg: #eff6ff;
+      --badge-text: #1d4ed8;
+    }
+    body.dark {
+      --bg: #0b1120;
+      --card: #1e293b;
+      --card-alt: #0f172a;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #60a5fa;
+      --primary-soft: #1e3a8a;
+      --border: #334155;
+      --correct: #4ade80;
+      --correct-bg: #14532d;
+      --wrong: #f87171;
+      --wrong-bg: #7f1d1d;
+      --warn: #fbbf24;
+      --warn-bg: #451a03;
+      --badge-bg: #1e3a8a;
+      --badge-text: #93c5fd;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body {
+      margin: 0; padding: 14px;
+      background: var(--bg); color: var(--text);
+      transition: background 0.2s, color 0.2s;
+      line-height: 1.5;
+    }
+    .container { max-width: 780px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 14px; gap: 8px; flex-wrap: wrap;
+    }
+    h1 { font-size: 1.2rem; margin: 0; display: flex; align-items: center; gap: 6px; }
+    .header-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; margin-bottom: 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+    }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
+    input[type="password"], input[type="text"], select {
+      width: 100%; padding: 10px 12px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--card-alt); color: var(--text);
+      margin-bottom: 12px; font-size: 0.92rem;
+    }
+    input:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+    .input-group { display: flex; gap: 6px; margin-bottom: 12px; }
+    .input-group input { margin-bottom: 0; flex: 1; }
+
+    /* منطقة رفع الملف */
+    .drop-zone {
+      border: 2px dashed var(--border); border-radius: 12px;
+      padding: 18px; text-align: center; cursor: pointer;
+      background: var(--card-alt); transition: 0.2s; margin-bottom: 12px;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: var(--primary); background: var(--badge-bg);
+    }
+    .drop-zone-title { font-weight: 600; font-size: 0.92rem; }
+    .drop-zone-sub { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 540px) { .row { grid-template-columns: 1fr; gap: 0; } }
+
+    button {
+      background: var(--primary); color: #fff; border: none;
+      padding: 10px 15px; border-radius: 9px; font-size: 0.92rem;
+      font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-outline {
+      background: transparent; color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--border); }
+    .btn-danger { background: var(--wrong); color: #fff; }
+    .btn-danger:hover:not(:disabled) { opacity: 0.9; background: var(--wrong); }
+    .btn-sm { padding: 6px 11px; font-size: 0.82rem; border-radius: 7px; }
+    .hidden { display: none !important; }
+    .status { font-size: 0.9rem; color: var(--muted); margin-top: 10px; text-align: center; }
+
+    /* مكتبة المحاضرات */
+    .library-item {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 12px; border-radius: 10px;
+      background: var(--card-alt); border: 1px solid var(--border);
+      margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .library-meta { font-size: 0.8rem; color: var(--muted); margin-top: 3px; }
+
+    /* الفلاتر والبانر */
+    .review-banner {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--warn-bg); color: var(--text);
+      border: 1px solid var(--warn); border-radius: 9px;
+      padding: 8px 12px; margin-bottom: 10px; font-size: 0.85rem; font-weight: 600;
+    }
+    .pills {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px;
+      margin-bottom: 10px; scrollbar-width: thin;
+    }
+    .pill {
+      white-space: nowrap; padding: 5px 12px; border-radius: 99px;
+      font-size: 0.8rem; font-weight: 600; cursor: pointer;
+      background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* خريطة الأسئلة */
+    .nav-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+      gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .nav-dot {
+      height: 34px; border-radius: 7px; font-size: 0.8rem; font-weight: 600;
+      padding: 0; display: flex; align-items: center; justify-content: center;
+      background: var(--card-alt); color: var(--text); border: 1px solid var(--border);
+      position: relative;
+    }
+    .nav-dot.current { outline: 2px solid var(--primary); outline-offset: 1px; }
+    .nav-dot.is-answered { background: var(--primary-soft); border-color: var(--primary); }
+    .nav-dot.is-correct { background: var(--correct-bg); border-color: var(--correct); }
+    .nav-dot.is-wrong { background: var(--wrong-bg); border-color: var(--wrong); }
+    .nav-dot.is-bookmarked::after {
+      content: ''; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--warn); position: absolute; top: 2px; right: 2px;
+    }
+
+    /* شاشة السؤال */
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 99px;
+      font-size: 0.78rem; font-weight: 600;
+      background: var(--badge-bg); color: var(--badge-text);
+    }
+    .progress-bar {
+      height: 7px; background: var(--border); border-radius: 99px;
+      overflow: hidden; margin: 10px 0 16px;
+    }
+    .progress-fill { height: 100%; background: var(--primary); width: 0%; transition: 0.25s; }
+    .question-text {
+      font-size: 1.06rem; font-weight: 600; line-height: 1.65;
+      margin-bottom: 16px; unicode-bidi: plaintext; text-align: start;
+    }
+    .option {
+      width: 100%; text-align: start; unicode-bidi: plaintext;
+      background: var(--card-alt); color: var(--text);
+      border: 1px solid var(--border); padding: 12px 14px;
+      border-radius: 10px; margin-bottom: 9px; font-weight: 500;
+      display: flex; gap: 10px; align-items: flex-start; line-height: 1.5;
+    }
+    .option:hover:not(:disabled) { border-color: var(--primary); }
+    .option-key {
+      min-width: 24px; height: 24px; border-radius: 6px; font-size: 0.78rem;
+      font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+      background: var(--border); color: var(--text); flex-shrink: 0; margin-top: 1px;
+    }
+    .option.selected { background: var(--primary-soft); border-color: var(--primary); }
+    .option.selected .option-key { background: var(--primary); color: #fff; }
+    .option.correct { background: var(--correct-bg); border-color: var(--correct); }
+    .option.correct .option-key { background: var(--correct); color: #fff; }
+    .option.wrong { background: var(--wrong-bg); border-color: var(--wrong); }
+    .option.wrong .option-key { background: var(--wrong); color: #fff; }
+
+    .explanation {
+      margin-top: 12px; padding: 14px; border-radius: 10px;
+      background: var(--card-alt); border-inline-start: 4px solid var(--primary);
+      font-size: 0.92rem; line-height: 1.65; unicode-bidi: plaintext; text-align: start;
+      white-space: pre-line;
+    }
+    .toolbar {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; margin-top: 16px;
+    }
+
+    /* شاشة النتيجة */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0;
+    }
+    @media (max-width: 520px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box {
+      padding: 12px 8px; border-radius: 10px; background: var(--card-alt);
+      border: 1px solid var(--border);
+    }
+    .stat-num { font-size: 1.35rem; font-weight: 700; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+
+    .topic-breakdown { text-align: start; margin: 16px 0; }
+    .topic-row { margin-bottom: 10px; }
+    .topic-row-head {
+      display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px;
+    }
+    .topic-bar {
+      height: 7px; background: var(--border); border-radius: 99px; overflow: hidden;
+    }
+    .topic-bar-fill { height: 100%; border-radius: 99px; transition: 0.3s; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🧠 مولد كويزات المحاضرات</h1>
+      <div class="header-actions">
+        <button class="btn-outline btn-sm" onclick="toggleTheme()">🌓 المظهر</button>
+        <button id="home-btn" class="btn-outline btn-sm hidden" onclick="showSetup()">📚 المكتبة / جديد</button>
+      </div>
+    </header>
+
+    <!-- شاشة الإعداد والمكتبة -->
+    <div id="setup-view">
+      <div class="card">
+        <label>مفتاح Gemini API (محفوظ في متصفحك فقط)</label>
+        <div class="input-group">
+          <input type="password" id="api-key" placeholder="AIzaSy..." />
+          <button type="button" class="btn-outline btn-sm" id="toggle-key-btn" onclick="toggleKeyVisibility()">👁️</button>
+        </div>
+
+        <label>ملف المحاضرة (PDF أو صورة أو TXT)</label>
+        <div id="drop-zone" class="drop-zone" onclick="document.getElementById('file-input').click()">
+          <div class="drop-zone-title" id="file-info">📎 اضغط لاختيار ملف أو اسحبه وأفلته هنا</div>
+          <div class="drop-zone-sub">يقرأ الجداول والمخططات والصور مباشرة (الحد الأقصى الآمن: 14 ميجا)</div>
+          <input type="file" id="file-input" class="hidden" accept=".pdf,.txt,image/*" />
+        </div>
+
+        <div class="row">
+          <div>
+            <label>موديل الذكاء الاصطناعي</label>
+            <select id="model-select">
+              <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash (سريع / حد مجاني عالي)</option>
+              <option value="gemini-2.5-pro">Gemini 2.5 Pro (تفكير أعمق / أسئلة خادعة)</option>
+            </select>
+          </div>
+          <div>
+            <label>عدد الأسئلة</label>
+            <select id="q-count">
+              <option value="10">10 أسئلة</option>
+              <option value="15" selected>15 سؤال</option>
+              <option value="20">20 سؤال</option>
+              <option value="30">30 سؤال</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>أسلوب الأسئلة</label>
+            <select id="q-style">
+              <option value="high_yield_mixed">متنوع عالي التركيز (فهم + آليات + مقارنات)</option>
+              <option value="clinical_scenarios">حالات وسيناريوهات تطبيقية (Case-based)</option>
+              <option value="diagrams_and_tables">تركيز على الجداول والرسومات والتفاصيل</option>
+            </select>
+          </div>
+          <div>
+            <label>نظام الحل</label>
+            <select id="quiz-mode">
+              <option value="study" selected>وضع المذاكرة (تصحيح وشرح فوري)</option>
+              <option value="exam">وضع الامتحان (تصحيح بعد التسليم)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>لغة الشرح بعد الإجابة</label>
+            <select id="exp-lang">
+              <option value="same" selected>نفس لغة المحاضرة</option>
+              <option value="arabic">شرح مبسط بالعربي (مع المصطلحات بالإنجليزي)</option>
+            </select>
+          </div>
+          <div>
+            <label>توجيه إضافي اختياري</label>
+            <input type="text" id="custom-focus" placeholder="مثلاً: ركز على المقارنات أو الآليات..." />
+          </div>
+        </div>
+
+        <div style="display:flex; gap:8px;">
+          <button id="generate-btn" style="flex:1;" onclick="startGeneration()">⚡ توليد الكويز الآن</button>
+          <button id="cancel-btn" class="btn-danger hidden" onclick="cancelGeneration()">إلغاء</button>
+        </div>
+        <div id="status-msg" class="status"></div>
+      </div>
+
+      <!-- مكتبة المحاضرات المحفوظة -->
+      <div id="library-card" class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <strong style="font-size:0.95rem;">📚 محاضراتك المحفوظة <span id="library-count" style="font-size:0.8rem; color:var(--muted); font-weight:normal;"></span></strong>
+          <div>
+            <button class="btn-outline btn-sm" onclick="document.getElementById('import-input').click()">📤 استيراد كويز (JSON)</button>
+            <input type="file" id="import-input" class="hidden" accept=".json" onchange="importQuizJSON(event)" />
+          </div>
+        </div>
+        <input type="text" id="library-search" placeholder="🔍 ابحث في المحاضرات المحفوظة..." oninput="renderLibrary()" class="hidden" />
+        <div id="library-list"></div>
+      </div>
+    </div>
+
+    <!-- شاشة الكويز -->
+    <div id="quiz-view" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <div>
+            <strong id="quiz-title-display" style="font-size:0.95rem;"></strong>
+            <span id="mode-indicator" class="badge" style="margin-inline-start:6px;"></span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-outline btn-sm" onclick="toggleGrid()">🗺️ الخريطة</button>
+            <button id="finish-btn" class="btn-outline btn-sm" onclick="finishOrResults()">📊 النتيجة</button>
+          </div>
+        </div>
+
+        <!-- بانر وضع المراجعة -->
+        <div id="review-banner" class="review-banner hidden">
+          <span id="review-banner-text"></span>
+          <button class="btn-outline btn-sm" onclick="exitFilterMode()">إلغاء الفلتر</button>
+        </div>
+
+        <!-- فلاتر المواضيع -->
+        <div id="topic-pills" class="pills"></div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.84rem; color:var(--muted); gap:6px; flex-wrap:wrap;">
+          <span id="q-counter">سؤال 1 من 15</span>
+          <span id="q-topic-badge" class="badge" dir="auto"></span>
+          <span id="score-counter"></span>
+        </div>
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+
+        <div id="question-box" class="question-text" dir="auto"></div>
+        <div id="options-box"></div>
+        <div id="explanation-box" class="explanation hidden" dir="auto"></div>
+
+        <div class="toolbar">
+          <button id="bookmark-btn" class="btn-outline btn-sm" onclick="toggleBookmark()">🔖 حفظ</button>
+          <div style="display:flex; gap:6px;">
+            <button id="prev-btn" class="btn-outline btn-sm" onclick="navigate(-1)">السابق</button>
+            <button id="next-btn" class="btn-sm" onclick="navigate(1)">التالي</button>
+          </div>
+        </div>
+
+        <!-- خريطة التنقل -->
+        <div id="nav-grid" class="nav-grid hidden"></div>
+      </div>
+    </div>
+
+    <!-- شاشة النتيجة وتحليل الأداء -->
+    <div id="result-view" class="card hidden" style="text-align:center;">
+      <h2 id="final-title" style="margin:0 0 6px; font-size:1.15rem;"></h2>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div id="stat-correct" class="stat-num" style="color:var(--correct);">0</div>
+          <div class="stat-label">صحيح</div>
+        </div>
+        <div class="stat-box">
+          <div id="stat-wrong" class="stat-num" style="color:var(--wrong);">0</div>
+          <div class="stat-label">أخطاء</div>
+        </div>
+        <div class="stat-box">
+          <div id="stat-unanswered" class="stat-num" style="color:var(--muted);">0</div>
+          <div class="stat-label">غير محلول</div>
+        </div>
+        <div class="stat-box">
+          <div id="stat-pct" class="stat-num" style="color:var(--primary);">0%</div>
+          <div class="stat-label">النسبة</div>
+        </div>
+      </div>
+
+      <!-- تحليل الأداء لكل موضوع -->
+      <div id="topic-breakdown" class="topic-breakdown"></div>
+
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:14px;">
+        <button id="retest-wrong-btn" onclick="retestWrong()">🔁 إعادة اختبار الأخطاء</button>
+        <button class="btn-outline" onclick="startReview('wrong')">❌ استعراض الأخطاء</button>
+        <button class="btn-outline" onclick="startReview('bookmarked')">🔖 المحفوظات</button>
+        <button class="btn-outline" onclick="startReview('all')">📋 كل الأسئلة</button>
+      </div>
+
+      <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn-outline btn-sm" onclick="retakeQuiz('study')">🔄 إعادة الحل (مذاكرة)</button>
+        <button class="btn-outline btn-sm" onclick="retakeQuiz('exam')">📝 إعادة الحل (امتحان)</button>
+        <button class="btn-outline btn-sm" onclick="exportQuizJSON()">💾 حفظ نسخة (JSON)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'lecture_quiz_library_v4';
+    const MAX_FILE_MB = 14;
+
+    let library = [];
+    let activeQuizId = null;
+    let selectedFile = null;
+    let currentAbortController = null;
+    let activeTopic = 'ALL';
+    let filterIndices = null;
+    let filterLabel = '';
+
+    window.onload = () => {
+      const savedKey = localStorage.getItem('gemini_api_key');
+      if (savedKey) document.getElementById('api-key').value = savedKey;
+      if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark');
+
+      // ترحيل تلقائي من v3 إن وُجدت بيانات سابقة
+      try {
+        const v4Data = localStorage.getItem(STORAGE_KEY);
+        const v3Data = localStorage.getItem('lecture_quiz_library_v3');
+        library = JSON.parse(v4Data || v3Data || '[]');
+        if (!v4Data && v3Data) saveLibrary();
+      } catch {
+        library = [];
+      }
+
+      setupDropZone();
+      renderLibrary();
+
+      const lastId = localStorage.getItem('last_active_quiz_id');
+      if (lastId && library.some(q => q.id === lastId)) {
+        openQuiz(lastId);
+      }
+    };
+
+    function setupDropZone() {
+      const zone = document.getElementById('drop-zone');
+      const input = document.getElementById('file-input');
+
+      input.addEventListener('change', () => {
+        if (input.files[0]) setSelectedFile(input.files[0]);
+      });
+
+      zone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        zone.classList.add('dragover');
+      });
+      zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        zone.classList.remove('dragover');
+        if (e.dataTransfer.files[0]) setSelectedFile(e.dataTransfer.files[0]);
+      });
+    }
+
+    function setSelectedFile(file) {
+      selectedFile = file;
+      const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+      document.getElementById('file-info').textContent = `📄 ${file.name} (${sizeMB} ميجا)`;
+    }
+
+    function clearSelectedFile() {
+      selectedFile = null;
+      document.getElementById('file-input').value = '';
+      document.getElementById('file-info').textContent = '📎 اضغط لاختيار ملف أو اسحبه وأفلته هنا';
+    }
+
+    function toggleKeyVisibility() {
+      const input = document.getElementById('api-key');
+      input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    // اختصارات الكيبورد
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('quiz-view').classList.contains('hidden')) return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+      const quiz = getActiveQuiz();
+      const list = getActiveList();
+      if (!quiz || list.length === 0) return;
+      const realIdx = list[quiz.lastIndex || 0];
+      const q = quiz.questions[realIdx];
+
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        const optIdx = parseInt(e.key, 10) - 1;
+        if (optIdx < q.options.length) {
+          const canAnswer = isExamActive(quiz) || quiz.answers[realIdx] === undefined;
+          if (canAnswer) selectAnswer(realIdx, optIdx);
+        }
+      } else if (e.key === 'ArrowLeft' || e.key === 'Enter') {
+        e.preventDefault();
+        navigate(1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigate(-1);
+      } else if (e.key.toLowerCase() === 'b') {
+        toggleBookmark();
+      }
+    });
+
+    function saveLibrary() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(library));
+      } catch {
+        alert('مساحة التخزين في المتصفح ممتلئة. احذف بعض المحاضرات القديمة من المكتبة.');
+      }
+    }
+
+    function getActiveQuiz() {
+      return library.find(q => q.id === activeQuizId);
+    }
+
+    function isExamActive(quiz) {
+      return quiz && quiz.mode === 'exam' && !quiz.submitted;
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle('dark');
+      localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+    }
+
+    function toggleGrid() {
+      document.getElementById('nav-grid').classList.toggle('hidden');
+    }
+
+    function showSetup() {
+      document.getElementById('quiz-view').classList.add('hidden');
+      document.getElementById('result-view').classList.add('hidden');
+      document.getElementById('home-btn').classList.add('hidden');
+      document.getElementById('setup-view').classList.remove('hidden');
+      renderLibrary();
+    }
+
+    function renderLibrary() {
+      const listEl = document.getElementById('library-list');
+      const searchEl = document.getElementById('library-search');
+      const countEl = document.getElementById('library-count');
+
+      countEl.textContent = library.length ? `(${library.length})` : '';
+      searchEl.classList.toggle('hidden', library.length < 4);
+
+      const query = searchEl.value.trim().toLowerCase();
+      const filtered = library.filter(q => q.title.toLowerCase().includes(query));
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div style="text-align:center; color:var(--muted); font-size:0.86rem; padding:10px;">
+          ${library.length === 0 ? 'لا توجد محاضرات محفوظة بعد. ارفع أول محاضرة بالأعلى أو استورد ملف JSON.' : 'لا توجد نتائج مطابقة للبحث.'}
+        </div>`;
+        return;
+      }
+
+      listEl.innerHTML = '';
+      filtered.forEach(quiz => {
+        const total = quiz.questions.length;
+        const answered = Object.keys(quiz.answers || {}).length;
+        const correct = Object.entries(quiz.answers || {}).filter(
+          ([i, a]) => quiz.questions[i] && quiz.questions[i].correctIndex === a
+        ).length;
+        const modeText = isExamActive(quiz) ? '📝 امتحان جاري' : `الصحيح: ${correct}/${total}`;
+
+        const div = document.createElement('div');
+        div.className = 'library-item';
+        div.innerHTML = `
+          <div>
+            <div style="font-weight:600; font-size:0.93rem;">${escapeHtml(quiz.title)}</div>
+            <div class="library-meta">📅 ${escapeHtml(quiz.date || '')} • المحلول: ${answered}/${total} • ${modeText}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-sm" onclick="openQuiz('${quiz.id}')">فتح</button>
+            <button class="btn-outline btn-sm" onclick="deleteQuiz('${quiz.id}')">🗑️</button>
+          </div>
+        `;
+        listEl.appendChild(div);
+      });
+    }
+
+    function openQuiz(id) {
+      const quiz = library.find(q => q.id === id);
+      if (!quiz) return;
+      activeQuizId = id;
+      localStorage.setItem('last_active_quiz_id', id);
+      activeTopic = 'ALL';
+      filterIndices = null;
+      filterLabel = '';
+      if (typeof quiz.lastIndex !== 'number' || quiz.lastIndex < 0) quiz.lastIndex = 0;
+
+      document.getElementById('setup-view').classList.add('hidden');
+      document.getElementById('result-view').classList.add('hidden');
+      document.getElementById('quiz-view').classList.remove('hidden');
+      document.getElementById('home-btn').classList.remove('hidden');
+      renderTopicPills();
+      renderQuestion();
+    }
+
+    function deleteQuiz(id) {
+      if (!confirm('حذف هذه المحاضرة نهائياً من المكتبة؟')) return;
+      library = library.filter(q => q.id !== id);
+      if (activeQuizId === id) {
+        activeQuizId = null;
+        localStorage.removeItem('last_active_quiz_id');
+      }
+      saveLibrary();
+      renderLibrary();
+    }
+
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = () => reject(new Error('تعذرت قراءة الملف'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function buildPrompt(count, style, expLang, customFocus) {
+      const styleInstructions = {
+        high_yield_mixed: 'Mix conceptual understanding, mechanisms, cause-and-effect, and high-yield comparisons.',
+        clinical_scenarios: 'Focus heavily on applied clinical vignettes, experimental scenarios, and tricky second-order reasoning questions.',
+        diagrams_and_tables: 'Pay special attention to data inside tables, labeled diagrams, pathways, and subtle exceptions.'
+      };
+
+      const expRule = expLang === 'arabic'
+        ? 'Write the "explanation" in clear, concise Arabic while keeping scientific/medical terms in English.'
+        : 'Write the "explanation" in the same language as the question.';
+
+      return `You are a strict university exam writer creating a challenging, board-style assessment from the attached lecture material.
+
+TASK:
+1. Extract a short, descriptive "lectureTitle" for this lecture.
+2. Generate exactly ${count} high-quality multiple-choice questions strictly grounded in the attached lecture (including text, tables, charts, pathways, and labeled figures).
+3. Tag each question with a concise "topic" (the subheading/section of the lecture it belongs to, using 3 to 6 consistent topic names across the quiz).
+
+STYLE FOCUS:
+${styleInstructions[style]}
+${customFocus ? `ADDITIONAL USER INSTRUCTION: ${customFocus}` : ''}
+
+STRICT QUALITY RULES:
+1. Language: Match the primary language of the lecture for questions and options. ${expRule}
+2. Plausible Distractors: Every question MUST have exactly 4 closely related, plausible options of similar length and grammatical structure targeting common misconceptions.
+3. Forbidden Patterns: NEVER use "All of the above", "None of the above", "Both A and B", or obviously absurd choices. Do not make the correct answer noticeably longer than distractors.
+4. Indexing & Balance: correctIndex MUST be an integer from 0 to 3. Cover the full lecture evenly and randomize correctIndex across 0, 1, 2, and 3.
+5. Explanations: Clearly state WHY the correct answer is right, briefly explain why the most tempting wrong options are incorrect, and reference the relevant concept/table/figure.`;
+    }
+
+    function sanitizeQuestions(rawQuestions) {
+      if (!Array.isArray(rawQuestions)) return [];
+      return rawQuestions
+        .filter(q => q && typeof q.question === 'string' && Array.isArray(q.options) && q.options.length >= 2)
+        .map(q => {
+          const cleanOptions = q.options.map(o => String(o).trim()).filter(Boolean);
+          let idx = parseInt(q.correctIndex, 10);
+          if (isNaN(idx) || idx < 0 || idx >= cleanOptions.length) idx = 0;
+          return {
+            topic: String(q.topic || 'عام').trim(),
+            question: q.question.trim(),
+            options: cleanOptions,
+            correctIndex: idx,
+            explanation: String(q.explanation || 'لا يوجد شرح إضافي.').trim()
+          };
+        });
+    }
+
+    function cancelGeneration() {
+      if (currentAbortController) {
+        currentAbortController.abort();
+      }
+    }
+
+    async function startGeneration() {
+      const apiKey = document.getElementById('api-key').value.trim();
+      const model = document.getElementById('model-select').value;
+      const count = document.getElementById('q-count').value;
+      const style = document.getElementById('q-style').value;
+      const mode = document.getElementById('quiz-mode').value;
+      const expLang = document.getElementById('exp-lang').value;
+      const customFocus = document.getElementById('custom-focus').value.trim();
+      const status = document.getElementById('status-msg');
+      const btn = document.getElementById('generate-btn');
+      const cancelBtn = document.getElementById('cancel-btn');
+
+      if (!apiKey) return alert('من فضلك أدخل مفتاح Gemini API');
+      if (!selectedFile) return alert('من فضلك اختر ملف المحاضرة أولاً');
+      if (selectedFile.size > MAX_FILE_MB * 1024 * 1024) {
+        return alert(`حجم الملف أكبر من ${MAX_FILE_MB} ميجا. يُفضل ضغط الـ PDF أو تقسيمه قبل الرفع.`);
+      }
+
+      localStorage.setItem('gemini_api_key', apiKey);
+      btn.disabled = true;
+      cancelBtn.classList.remove('hidden');
+      currentAbortController = new AbortController();
+
+      try {
+        const parts = [];
+        const promptText = buildPrompt(count, style, expLang, customFocus);
+
+        if (selectedFile.type === 'text/plain' || selectedFile.name.endsWith('.txt')) {
+          status.textContent = '📄 جاري قراءة الملف النصي...';
+          const textContent = await selectedFile.text();
+          parts.push({ text: promptText + '\n\nLECTURE CONTENT:\n' + textContent });
+        } else {
+          status.textContent = '📎 جاري تجهيز الـ PDF / الصورة لإرسالها مباشرة للـ AI...';
+          const base64Data = await fileToBase64(selectedFile);
+          const mimeType = selectedFile.type || (selectedFile.name.endsWith('.pdf') ? 'application/pdf' : 'image/png');
+          parts.push({ inline_data: { mime_type: mimeType, data: base64Data } });
+          parts.push({ text: promptText });
+        }
+
+        status.textContent = `🤖 جاري تحليل المحاضرة وصياغة الأسئلة عبر ${model}... (15–40 ثانية)`;
+
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: currentAbortController.signal,
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseSchema: {
+                type: 'OBJECT',
+                properties: {
+                  lectureTitle: { type: 'STRING' },
+                  questions: {
+                    type: 'ARRAY',
+                    items: {
+                      type: 'OBJECT',
+                      properties: {
+                        topic: { type: 'STRING' },
+                        question: { type: 'STRING' },
+                        options: { type: 'ARRAY', items: { type: 'STRING' } },
+                        correctIndex: { type: 'INTEGER' },
+                        explanation: { type: 'STRING' }
+                      },
+                      required: ['topic', 'question', 'options', 'correctIndex', 'explanation']
+                    }
+                  }
+                },
+                required: ['lectureTitle', 'questions']
+              }
+            }
+          })
+        });
+
+        const data = await response.json();
+        if (data.error) {
+          if (data.error.code === 429) {
+            throw new Error('تم تجاوز الحد المجاني المؤقت لهذا الموديل. بدّل إلى Gemini 2.5 Flash أو انتظر دقيقة.');
+          }
+          throw new Error(data.error.message);
+        }
+
+        const candidate = data.candidates?.[0];
+        if (!candidate) throw new Error('لم يرجع الموديل أي رد. تأكد من محتوى الملف وجرب مرة أخرى.');
+        if (candidate.finishReason === 'MAX_TOKENS') {
+          throw new Error('الرد انقطع بسبب طول الأسئلة. جرب تقليل عدد الأسئلة إلى 15 أو 20.');
+        }
+
+        const rawText = candidate.content?.parts?.[0]?.text || '';
+        const cleanedJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+        const parsed = JSON.parse(cleanedJson);
+        const validQuestions = sanitizeQuestions(parsed.questions);
+
+        if (validQuestions.length === 0) {
+          throw new Error('لم يتمكن الموديل من استخراج أسئلة صالحة من هذا الملف.');
+        }
+
+        const newQuiz = {
+          id: 'q_' + Date.now(),
+          title: (parsed.lectureTitle || selectedFile.name.replace(/\.[^/.]+$/, '')).trim(),
+          date: new Date().toLocaleDateString('ar-EG'),
+          mode: mode,
+          submitted: mode !== 'exam',
+          lastIndex: 0,
+          questions: validQuestions,
+          answers: {},
+          bookmarks: {}
+        };
+
+        library.unshift(newQuiz);
+        saveLibrary();
+        clearSelectedFile();
+        status.textContent = '';
+        openQuiz(newQuiz.id);
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          status.textContent = '⏹️ تم إلغاء التوليد.';
+        } else {
+          status.textContent = '❌ خطأ: ' + err.message;
+        }
+      } finally {
+        btn.disabled = false;
+        cancelBtn.classList.add('hidden');
+        currentAbortController = null;
+      }
+    }
+
+    function getActiveList() {
+      const quiz = getActiveQuiz();
+      if (!quiz) return [];
+      if (filterIndices) return filterIndices;
+      if (activeTopic === 'ALL') return quiz.questions.map((_, i) => i);
+      return quiz.questions.map((q, i) => ((q.topic || 'عام') === activeTopic ? i : -1)).filter(i => i !== -1);
+    }
+
+    function exitFilterMode() {
+      filterIndices = null;
+      filterLabel = '';
+      const quiz = getActiveQuiz();
+      if (quiz) quiz.lastIndex = 0;
+      renderTopicPills();
+      renderQuestion();
+    }
+
+    function renderTopicPills() {
+      const quiz = getActiveQuiz();
+      const container = document.getElementById('topic-pills');
+      container.innerHTML = '';
+      if (!quiz) return;
+
+      const topics = ['ALL', ...new Set(quiz.questions.map(q => q.topic || 'عام'))];
+      topics.forEach(topic => {
+        const btn = document.createElement('button');
+        btn.className = 'pill' + (activeTopic === topic && !filterIndices ? ' active' : '');
+        btn.textContent = topic === 'ALL' ? `الكل (${quiz.questions.length})` : topic;
+        btn.onclick = () => {
+          activeTopic = topic;
+          filterIndices = null;
+          filterLabel = '';
+          quiz.lastIndex = 0;
+          saveLibrary();
+          renderTopicPills();
+          renderQuestion();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function renderNavGrid() {
+      const quiz = getActiveQuiz();
+      const list = getActiveList();
+      const grid = document.getElementById('nav-grid');
+      grid.innerHTML = '';
+      const examRunning = isExamActive(quiz);
+
+      list.forEach((realIdx, pos) => {
+        const dot = document.createElement('button');
+        dot.className = 'nav-dot';
+        dot.textContent = pos + 1;
+        if (pos === quiz.lastIndex) dot.classList.add('current');
+        if (quiz.answers[realIdx] !== undefined) {
+          if (examRunning) {
+            dot.classList.add('is-answered');
+          } else {
+            dot.classList.add(quiz.answers[realIdx] === quiz.questions[realIdx].correctIndex ? 'is-correct' : 'is-wrong');
+          }
+        }
+        if (quiz.bookmarks[realIdx]) dot.classList.add('is-bookmarked');
+        dot.onclick = () => {
+          quiz.lastIndex = pos;
+          saveLibrary();
+          renderQuestion();
+        };
+        grid.appendChild(dot);
+      });
+    }
+
+    function renderQuestion() {
+      const quiz = getActiveQuiz();
+      const list = getActiveList();
+      if (!quiz || list.length === 0) return;
+
+      if (quiz.lastIndex >= list.length || quiz.lastIndex < 0) quiz.lastIndex = 0;
+      const realIdx = list[quiz.lastIndex];
+      const q = quiz.questions[realIdx];
+      const userAns = quiz.answers[realIdx];
+      const examRunning = isExamActive(quiz);
+
+      document.getElementById('quiz-title-display').textContent = quiz.title;
+      document.getElementById('mode-indicator').textContent = examRunning ? '📝 وضع الامتحان' : '📖 وضع المذاكرة';
+      document.getElementById('finish-btn').textContent = examRunning ? '✅ تسليم الامتحان' : '📊 النتيجة';
+
+      const banner = document.getElementById('review-banner');
+      if (filterIndices) {
+        document.getElementById('review-banner-text').textContent = filterLabel;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      document.getElementById('q-counter').textContent = `سؤال ${quiz.lastIndex + 1} من ${list.length}`;
+      document.getElementById('q-topic-badge').textContent = q.topic || 'عام';
+
+      const answeredCount = Object.keys(quiz.answers).length;
+      if (examRunning) {
+        document.getElementById('score-counter').textContent = `المحلول: ${answeredCount}/${quiz.questions.length}`;
+      } else {
+        const correctCount = Object.entries(quiz.answers).filter(
+          ([idx, ans]) => quiz.questions[idx] && quiz.questions[idx].correctIndex === ans
+        ).length;
+        document.getElementById('score-counter').textContent = `الصحيح: ${correctCount}/${quiz.questions.length}`;
+      }
+
+      document.getElementById('progress-fill').style.width = `${((quiz.lastIndex + 1) / list.length) * 100}%`;
+      document.getElementById('question-box').textContent = q.question;
+
+      const optionsBox = document.getElementById('options-box');
+      optionsBox.innerHTML = '';
+
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.setAttribute('dir', 'auto');
+        btn.innerHTML = `<span class="option-key">${i + 1}</span><span>${escapeHtml(opt)}</span>`;
+
+        if (examRunning) {
+          if (i === userAns) btn.classList.add('selected');
+          btn.onclick = () => selectAnswer(realIdx, i);
+        } else if (userAns !== undefined) {
+          btn.disabled = true;
+          if (i === q.correctIndex) btn.classList.add('correct');
+          else if (i === userAns) btn.classList.add('wrong');
+        } else {
+          btn.onclick = () => selectAnswer(realIdx, i);
+        }
+        optionsBox.appendChild(btn);
+      });
+
+      const expBox = document.getElementById('explanation-box');
+      if (!examRunning && userAns !== undefined) {
+        expBox.textContent = '💡 الشرح:\n' + q.explanation;
+        expBox.classList.remove('hidden');
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      document.getElementById('bookmark-btn').textContent = quiz.bookmarks[realIdx] ? '🔖 محفوظ' : '🔖 حفظ';
+      document.getElementById('prev-btn').disabled = quiz.lastIndex === 0;
+      document.getElementById('next-btn').textContent = quiz.lastIndex === list.length - 1
+        ? (examRunning ? 'تسليم الامتحان' : 'عرض النتيجة')
+        : 'التالي';
+
+      renderNavGrid();
+    }
+
+    function selectAnswer(realIdx, optIdx) {
+      const quiz = getActiveQuiz();
+      if (!quiz) return;
+      quiz.answers[realIdx] = optIdx;
+      saveLibrary();
+      renderQuestion();
+    }
+
+    function toggleBookmark() {
+      const quiz = getActiveQuiz();
+      if (!quiz) return;
+      const realIdx = getActiveList()[quiz.lastIndex];
+      quiz.bookmarks[realIdx] = !quiz.bookmarks[realIdx];
+      saveLibrary();
+      renderQuestion();
+    }
+
+    function navigate(step) {
+      const quiz = getActiveQuiz();
+      const list = getActiveList();
+      if (!quiz || list.length === 0) return;
+
+      if (quiz.lastIndex + step >= list.length) {
+        finishOrResults();
+        return;
+      }
+      quiz.lastIndex = Math.max(0, quiz.lastIndex + step);
+      saveLibrary();
+      renderQuestion();
+    }
+
+    function finishOrResults() {
+      const quiz = getActiveQuiz();
+      if (!quiz) return;
+      if (isExamActive(quiz)) {
+        const unanswered = quiz.questions.length - Object.keys(quiz.answers).length;
+        const msg = unanswered > 0
+          ? `ما زال لديك ${unanswered} سؤال بدون إجابة. هل تريد تسليم الامتحان وعرض النتيجة الآن؟`
+          : 'هل تريد تسليم الامتحان وعرض النتيجة والشرح؟';
+        if (!confirm(msg)) return;
+        quiz.submitted = true;
+        saveLibrary();
+      }
+      showResults();
+    }
+
+    function showResults() {
+      const quiz = getActiveQuiz();
+      if (!quiz) return;
+      document.getElementById('quiz-view').classList.add('hidden');
+      document.getElementById('result-view').classList.remove('hidden');
+
+      const total = quiz.questions.length;
+      let correct = 0, wrong = 0, unanswered = 0;
+      const topicStats = {};
+
+      quiz.questions.forEach((q, i) => {
+        const t = q.topic || 'عام';
+        if (!topicStats[t]) topicStats[t] = { total: 0, correct: 0 };
+        topicStats[t].total++;
+
+        if (quiz.answers[i] === undefined) {
+          unanswered++;
+        } else if (quiz.answers[i] === q.correctIndex) {
+          correct++;
+          topicStats[t].correct++;
+        } else {
+          wrong++;
+        }
+      });
+
+      const pct = total ? Math.round((correct / total) * 100) : 0;
+      document.getElementById('final-title').textContent = quiz.title;
+      document.getElementById('stat-correct').textContent = correct;
+      document.getElementById('stat-wrong').textContent = wrong;
+      document.getElementById('stat-unanswered').textContent = unanswered;
+      document.getElementById('stat-pct').textContent = pct + '%';
+      document.getElementById('retest-wrong-btn').disabled = wrong === 0;
+
+      // عرض تحليل المواضيع مرتباً من الأضعف للأقوى
+      const breakdownEl = document.getElementById('topic-breakdown');
+      const entries = Object.entries(topicStats)
+        .map(([name, s]) => ({ name, ...s, pct: Math.round((s.correct / s.total) * 100) }))
+        .sort((a, b) => a.pct - b.pct);
+
+      breakdownEl.innerHTML = '<strong style="display:block; font-size:0.9rem; margin-bottom:10px;">📊 أداؤك حسب مواضيع المحاضرة:</strong>';
+      entries.forEach(item => {
+        const color = item.pct >= 75 ? 'var(--correct)' : item.pct >= 50 ? 'var(--warn)' : 'var(--wrong)';
+        const row = document.createElement('div');
+        row.className = 'topic-row';
+        row.innerHTML = `
+          <div class="topic-row-head">
+            <span dir="auto">${escapeHtml(item.name)}</span>
+            <span>${item.correct}/${item.total} (${item.pct}%)</span>
+          </div>
+          <div class="topic-bar">
+            <div class="topic-bar-fill" style="width:${item.pct}%; background:${color};"></div>
+          </div>
+        `;
+        breakdownEl.appendChild(row);
+      });
+    }
+
+    function startReview(mode) {
+      const quiz = getActiveQuiz();
+      if (!quiz) return;
+      let indices = [];
+      let label = '';
+      quiz.questions.forEach((q, i) => {
+        if (mode === 'all') indices.push(i);
+        else if (mode === 'wrong' && quiz.answers[i] !== undefined && quiz.answers[i] !== q.correctIndex) indices.push(i);
+        else if (mode === 'bookmarked' && quiz.bookmarks[i]) indices.push(i);
+      });
+      if (indices.length === 0) return alert('لا توجد أسئلة في هذا التصنيف!');
+
+      if (mode === 'all') {
+        filterIndices = null;
+        filterLabel = '';
+      } else {
+        filterIndices = indices;
+        filterLabel = mode === 'wrong' ? `❌ مراجعة الأخطاء (${indices.length})` : `🔖 الأسئلة المحفوظة (${indices.length})`;
+      }
+
+      activeTopic = 'ALL';
+      quiz.lastIndex = 0;
+      saveLibrary();
+      document.getElementById('result-view').classList.add('hidden');
+      document.getElementById('quiz-view').classList.remove('hidden');
+      renderTopicPills();
+      renderQuestion();
+    }
+
+    function retestWrong() {
+      const quiz = getActiveQuiz();
+      if (!quiz) return;
+      const wrongIndices = [];
+      quiz.questions.forEach((q, i) => {
+        if (quiz.answers[i] !== undefined && quiz.answers[i] !== q.correctIndex) {
+          wrongIndices.push(i);
+        }
+      });
+      if (wrongIndices.length === 0) return alert('ممتاز! لا توجد أخطاء لإعادة اختبارها.');
+      wrongIndices.forEach(i => delete quiz.answers[i]);
+      quiz.mode = 'study';
+      quiz.submitted = true;
+      quiz.lastIndex = 0;
+      saveLibrary();
+
+      filterIndices = wrongIndices;
+      filterLabel = `🔁 إعادة اختبار الأخطاء (${wrongIndices.length})`;
+      document.getElementById('result-view').classList.add('hidden');
+      document.getElementById('quiz-view').classList.remove('hidden');
+      renderTopicPills();
+      renderQuestion();
+    }
+
+    function retakeQuiz(mode) {
+      const quiz = getActiveQuiz();
+      if (!quiz) return;
+      if (!confirm('سيتم مسح إجاباتك الحالية لهذه المحاضرة والبدء من جديد. متأكد؟')) return;
+      quiz.answers = {};
+      quiz.mode = mode;
+      quiz.submitted = mode !== 'exam';
+      quiz.lastIndex = 0;
+      filterIndices = null;
+      filterLabel = '';
+      activeTopic = 'ALL';
+      saveLibrary();
+      document.getElementById('result-view').classList.add('hidden');
+      document.getElementById('quiz-view').classList.remove('hidden');
+      renderTopicPills();
+      renderQuestion();
+    }
+
+    function exportQuizJSON() {
+      const quiz = getActiveQuiz();
+      if (!quiz) return;
+      const payload = {
+        title: quiz.title,
+        date: quiz.date,
+        questions: quiz.questions
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${quiz.title.replace(/[^\w\u0600-\u06FF-]+/g, '_').slice(0, 40)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importQuizJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const validQuestions = sanitizeQuestions(parsed.questions);
+          if (validQuestions.length === 0) throw new Error('الملف لا يحتوي على أسئلة صالحة.');
+          const importedQuiz = {
+            id: 'q_' + Date.now(),
+            title: String(parsed.title || file.name.replace(/\.json$/i, '')),
+            date: parsed.date || new Date().toLocaleDateString('ar-EG'),
+            mode: 'study',
+            submitted: true,
+            lastIndex: 0,
+            questions: validQuestions,
+            answers: {},
+            bookmarks: {}
+          };
+          library.unshift(importedQuiz);
+          saveLibrary();
+          renderLibrary();
+          openQuiz(importedQuiz.id);
+        } catch (err) {
+          alert('فشل استيراد الملف: ' + err.message);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>

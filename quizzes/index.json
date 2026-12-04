@@ -6,6 +6,13 @@
     "date": "2026-12-01",
     "questionCount": 40,
     "file": "anatomy-lec1.json"
+  },
+  {
+    "id": "physio-lec1",
+    "subject": "Physiology",
+    "title": "Lecture 1 - Mechanics of Breathing",
+    "date": "2026-12-05",
+    "questionCount": 40,
+    "file": "physio-lec1.json"
   }
 ]
-
